@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizza na Hora — Delivery Quentinho</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            tomato: {
+              50: '#fff1f0',
+              100: '#ffe0dd',
+              500: '#e03131',
+              600: '#c92a2a',
+              700: '#a61e1e',
+            },
+            cream: '#fffaf5',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1f2428 0%, #2d1b1b 100%);
+    }
+
+    /* Animação sutil para ondas de áudio no painel de demonstração */
+    @keyframes wave {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      animation: wave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    /* Transição suave para barra de progresso ao segurar a logo */
+    .hold-ring {
+      transition: width 2s linear;
+    }
+
+    /* Barra de rolagem discreta dentro do app */
+    .app-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .app-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 9999px;
+    }
+
+    /* Fade entre telas */
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-6 text-gray-800">
+
+  <!-- =========================================================
+       BARRA EXTERNA DE DEMONSTRAÇÃO (Modo Protótipo)
+       ========================================================= -->
+  <div class="w-full max-w-md mb-0 sm:mb-4 px-3 py-2 sm:rounded-2xl bg-gray-900/90 backdrop-blur border border-white/10 text-white shadow-xl flex flex-wrap items-center justify-between gap-2 z-40">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-200">Modo Protótipo</span>
+    </div>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button onclick="switchView('home')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition">
+        Delivery
+      </button>
+      <button onclick="switchView('settings')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium transition">
+        Config. Secretas
+      </button>
+      <button onclick="triggerEmergency('botão de demonstração')" class="px-2.5 py-1.5 rounded-lg bg-tomato-600 hover:bg-tomato-500 text-[11px] font-semibold transition shadow">
+        Simular Alerta
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MOLDURA MOBILE (App "Pizza na Hora")
+       ========================================================= -->
+  <div class="relative w-full sm:w-[395px] h-[100dvh] sm:h-[780px] bg-cream sm:rounded-[2.5rem] sm:border-[8px] border-gray-900 shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- Notch decorativo apenas em telas maiores -->
+    <div class="hidden sm:flex justify-center pt-2 pb-1 bg-white">
+      <div class="w-24 h-5 bg-gray-900 rounded-full"></div>
+    </div>
+
+    <!-- =======================================================
+         TELA 1: DELIVERY CAMUFLADO (HOME)
+         ======================================================= -->
+    <div id="view-home" class="flex-1 flex flex-col overflow-hidden fade-in">
+      <!-- Cabeçalho -->
+      <header class="bg-white border-b border-gray-100 px-4 pt-3 pb-3 shadow-sm relative">
+        <!-- Barra visual discreta quando usuário segura a logo -->
+        <div id="hold-progress-track" class="absolute top-0 left-0 right-0 h-1 bg-transparent overflow-hidden">
+          <div id="hold-progress-bar" class="h-full w-0 bg-tomato-500"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <!-- LOGO (Segurar por 2s para acionar alerta) -->
+          <button
+            id="brand-logo-btn"
+            type="button"
+            class="flex items-center gap-2 text-left select-none touch-none active:scale-95 transition-transform"
+            title="Segure por 2 segundos para acionar o alerta"
+          >
+            <div class="w-10 h-10 rounded-xl bg-tomato-600 text-white flex items-center justify-center shadow-md shadow-tomato-500/20">
+              <!-- Ícone de fatia de pizza SVG -->
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L3 20l9-3 9 3L12 2z"></path>
+                <circle cx="12" cy="11" r="1" fill="currentColor"></circle>
+                <circle cx="9.5" cy="15" r="1" fill="currentColor"></circle>
+                <circle cx="14.5" cy="15" r="1" fill="currentColor"></circle>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base font-extrabold text-gray-900 leading-tight">Pizza na Hora</h1>
+              <p class="text-[11px] text-gray-500 font-medium">Forno a lenha • 25–35 min</p>
+            </div>
+          </button>
+
+          <!-- Ícone discreto de configurações -->
+          <button
+            onclick="switchView('settings')"
+            class="p-2 rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition"
+            aria-label="Configurações"
+            title="Configurações"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Endereço de entrega (3 cliques rápidos acionam o alerta) -->
+        <button
+          id="address-trigger-btn"
+          type="button"
+          class="mt-3 w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition select-none"
+        >
+          <svg class="w-4 h-4 text-tomato-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"/>
+            <circle cx="12" cy="11" r="2.2"/>
+          </svg>
+          <span class="text-xs font-medium text-gray-700 truncate flex-1">
+            Entregar em: <strong class="text-gray-900">Av. Antônio Carlos, 1840 - Pampulha</strong>
+          </span>
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Conteúdo rolável -->
+      <main class="flex-1 overflow-y-auto app-scroll px-4 py-4 space-y-4">
+        <!-- Banner promocional discreto -->
+        <div class="rounded-2xl bg-gradient-to-r from-tomato-600 to-orange-500 p-4 text-white shadow-md flex items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wide mb-1">
+              Oferta da Noite
+            </span>
+            <h2 class="text-base font-extrabold leading-snug">Combo Família com 20% OFF</h2>
+            <p class="text-xs text-white/90 mt-0.5">Entrega grátis para pedidos acima de R$ 60</p>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center shrink-0 text-2xl">
+            🍕
+          </div>
+        </div>
+
+        <!-- Título do Cardápio -->
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-gray-900">Cardápio Mais Pedido</h3>
+          <span class="text-[11px] font-medium text-gray-500">5 sabores</span>
+        </div>
+
+        <!-- Lista de Pizzas (renderizada via JS) -->
+        <div id="pizza-list" class="space-y-3 pb-4"></div>
+
+        <!-- Dica discreta sobre os gatilhos -->
+        <p class="text-[11px] text-center text-gray-400 pt-1 pb-2">
+          Dica do protótipo: segure a logo por 2s ou toque 3x no endereço.
+        </p>
+      </main>
+
+      <!-- Rodapé do carrinho -->
+      <div id="cart-bar" class="hidden bg-white border-t border-gray-200 px-4 py-3 shadow-lg">
+        <button onclick="openCartModal()" class="w-full py-3 px-4 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white font-semibold text-sm flex items-center justify-between transition shadow-md shadow-tomato-500/20">
+          <span class="flex items-center gap-2">
+            <span id="cart-count" class="w-6 h-6 rounded-lg bg-white/20 text-xs font-bold flex items-center justify-center">0</span>
+            <span>Ver resumo do pedido</span>
+          </span>
+          <span id="cart-total" class="font-bold">R$ 0,00</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =======================================================
+         TELA 2: CONFIGURAÇÕES SECRETAS (ONBOARDING / PERMISSÕES)
+         ======================================================= -->
+    <div id="view-settings" class="hidden flex-1 flex flex-col overflow-hidden bg-gray-50 fade-in">
+      <header class="bg-white border-b border-gray-200 px-4 py-3.5 flex items-center gap-3 shadow-sm">
+        <button onclick="switchView('home')" class="p-2 -ml-2 rounded-xl hover:bg-gray-100 text-gray-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <div>
+          <h2 class="text-sm font-bold text-gray-900">Configurações de Proteção</h2>
+          <p class="text-[11px] text-gray-500">Área restrita • Pizza na Hora</p>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto app-scroll px-4 py-4 space-y-4">
+        <!-- Contato de Emergência -->
+        <section class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-tomato-50 text-tomato-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.22a2 2 0 0 1 2.11-.45c.84.31 1.72.53 2.62.65a2 2 0 0 1 1.72 2.03Z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-gray-900">Contato de Emergência</h3>
+              <p class="text-[11px] text-gray-500">Salvo localmente no dispositivo</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">Nome da pessoa de confiança</label>
+              <input id="contact-name" type="text" placeholder="Ex: Maria (Irmã)" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-tomato-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">Telefone / WhatsApp</label>
+              <input id="contact-phone" type="tel" placeholder="(31) 99999-9999" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-tomato-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">PIN de segurança (para cancelar alerta)</label>
+              <input id="security-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Padrão: 1234" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-tomato-500" />
+            </div>
+          </div>
+
+          <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition">
+            Salvar Configurações
+          </button>
+        </section>
+
+        <!-- Permissão de Localização -->
+        <section class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-gray-900">Localização em Tempo Real</h3>
+            <span id="gps-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">Pendente</span>
+          </div>
+          <p class="text-[11px] text-gray-500">Solicita acesso via navegador para enviar latitude e longitude no momento do alerta.</p>
+          <button onclick="requestLocationPermission()" class="w-full py-2.5 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white text-xs font-semibold transition">
+            Ativar Localização (GPS)
+          </button>
+          <div id="gps-info" class="hidden p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] text-gray-700 space-y-1"></div>
+        </section>
+
+        <!-- Permissão de Microfone -->
+        <section class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-gray-900">Acesso ao Microfone</h3>
+            <span id="mic-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">Pendente</span>
+          </div>
+          <p class="text-[11px] text-gray-500">Permite captar o áudio ambiente discretamente enquanto o alerta estiver ativo.</p>
+          <button onclick="requestMicPermission()" class="w-full py-2.5 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white text-xs font-semibold transition">
+            Autorizar Microfone
+          </button>
+        </section>
+
+        <button onclick="switchView('home')" class="w-full py-2.5 rounded-xl border border-gray-300 text-gray-700 text-xs font-semibold hover:bg-white transition">
+          Voltar ao Delivery Camuflado
+        </button>
+      </main>
+    </div>
+
+    <!-- =======================================================
+         TELA 3: ALERTA ATIVO (CAMUFLADA COMO "ACOMPANHAR PEDIDO")
+         ======================================================= -->
+    <div id="view-alert" class="hidden flex-1 flex flex-col overflow-hidden bg-cream fade-in">
+      <!-- Cabeçalho de pedido normal -->
+      <header class="bg-white border-b border-gray-100 px-4 py-3.5 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-gray-500 font-medium">Pedido #4821</p>
+          <h2 class="text-sm font-extrabold text-gray-900">Preparando sua pizza...</h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+          25–30 min
+        </span>
+      </header>
+
+      <main class="flex-1 overflow-y-auto app-scroll px-4 py-4 space-y-4">
+        <!-- Card visual de rastreio (disfarce convincente) -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-tomato-50 flex items-center justify-center text-2xl">
+              👨‍🍳
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-gray-900">A cozinha recebeu seu pedido</h3>
+              <p class="text-xs text-gray-500">Previsão de saída para entrega em breve.</p>
+            </div>
+          </div>
+
+          <!-- Etapas -->
+          <div class="space-y-3 pt-1">
+            <div class="flex items-center gap-3">
+              <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
+              <span class="text-xs font-semibold text-gray-800">Pedido confirmado</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-3 h-3 rounded-full bg-tomato-500 animate-pulse"></div>
+              <span class="text-xs font-semibold text-gray-900">Preparando no forno a lenha</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-3 h-3 rounded-full bg-gray-200"></div>
+              <span class="text-xs text-gray-400">Saiu para entrega</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel de Demonstração Discreto (Expansível) -->
+        <details open class="bg-gray-900 text-gray-100 rounded-2xl border border-gray-700 overflow-hidden shadow-md">
+          <summary class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-amber-400 cursor-pointer flex items-center justify-between select-none">
+            <span class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+              Segundo Plano (Visão de Demonstração)
+            </span>
+            <span class="text-[10px] text-gray-400">ocultar/ver</span>
+          </summary>
+
+          <div class="px-4 pb-4 pt-1 space-y-3 border-t border-gray-800 text-xs">
+            <!-- Status da ligação / contato -->
+            <div class="bg-gray-800/80 rounded-xl p-3 flex items-start gap-2.5">
+              <div class="w-7 h-7 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.22a2 2 0 0 1 2.11-.45c.84.31 1.72.53 2.62.65a2 2 0 0 1 1.72 2.03Z"/>
+                </svg>
+              </div>
+              <div>
+                <p class="font-semibold text-white">Alerta enviado / Linha simulada</p>
+                <p id="alert-contact-display" class="text-[11px] text-gray-300 mt-0.5">Nenhum contato cadastrado</p>
+              </div>
+            </div>
+
+            <!-- Cronômetro e onda sonora do microfone -->
+            <div class="bg-gray-800/80 rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <p class="text-[11px] text-gray-400">Gravação ambiente (<span id="alert-mic-status">Simulado</span>)</p>
+                <p id="alert-timer" class="text-base font-mono font-bold text-red-400">00:00</p>
+              </div>
+              <div class="flex items-center gap-1 h-7">
+                <span class="wave-bar w-1 bg-red-400 rounded-full"></span>
+                <span class="wave-bar w-1 bg-red-400 rounded-full"></span>
+                <span class="wave-bar w-1 bg-red-400 rounded-full"></span>
+                <span class="wave-bar w-1 bg-red-400 rounded-full"></span>
+                <span class="wave-bar w-1 bg-red-400 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- GPS em tempo real -->
+            <div class="bg-gray-800/80 rounded-xl p-3 space-y-1">
+              <p class="text-[11px] text-gray-400">Localização em tempo real</p>
+              <p id="alert-coords" class="font-mono text-[11px] text-emerald-400">Capturando coordenadas...</p>
+              <a id="alert-map-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-sky-400 underline">
+                Abrir posição no Google Maps
+              </a>
+            </div>
+          </div>
+        </details>
+
+        <!-- Botão discreto para cancelar pedido (exige PIN) -->
+        <button onclick="openPinModal()" class="w-full py-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-600 text-xs font-semibold transition">
+          Cancelar Pedido
+        </button>
+      </main>
+    </div>
+
+    <!-- =======================================================
+         MODAL DE CARRINHO
+         ======================================================= -->
+    <div id="cart-modal" class="hidden absolute inset-0 bg-black/50 backdrop-blur-[1px] z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-3xl p-5 shadow-2xl space-y-4 max-h-[75%] flex flex-col">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-gray-900">Seu Pedido</h3>
+          <button onclick="closeCartModal()" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">✕</button>
+        </div>
+        <div id="cart-items-list" class="overflow-y-auto space-y-2.5 flex-1"></div>
+        <div class="border-t border-gray-100 pt-3 flex items-center justify-between text-sm font-bold">
+          <span>Total</span>
+          <span id="modal-cart-total" class="text-tomato-600">R$ 0,00</span>
+        </div>
+        <button onclick="finishOrder()" class="w-full py-3 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white font-semibold text-sm transition">
+          Confirmar Pedido
+        </button>
+      </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL DE PIN PARA CANCELAR ALERTA
+         ======================================================= -->
+    <div id="pin-modal" class="hidden absolute inset-0 bg-black/60 backdrop-blur-[2px] z-40 flex items-center justify-center p-5">
+      <div class="w-full bg-white rounded-2xl p-5 shadow-2xl space-y-3">
+        <h3 class="text-sm font-bold text-gray-900">Confirmar Cancelamento</h3>
+        <p class="text-xs text-gray-500">Digite o PIN de segurança para cancelar o pedido e encerrar o monitoramento (padrão: <strong>1234</strong>).</p>
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Digite seu PIN" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-center text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-tomato-500" />
+        <p id="pin-error" class="hidden text-[11px] text-red-600 font-medium text-center">PIN incorreto. Tente novamente.</p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">
+            Voltar
+          </button>
+          <button onclick="confirmCancelAlert()" class="flex-1 py-2.5 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white text-xs font-semibold">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast de feedback discreto (substitui alert()) -->
+    <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-gray-900 text-white text-xs font-medium shadow-xl z-50 whitespace-nowrap"></div>
+  </div>
+
+  <!-- =========================================================
+       LÓGICA JAVASCRIPT DO PROTÓTIPO
+       ========================================================= -->
+  <script>
+    // Catálogo de pizzas
+    const PIZZAS = [
+      {
+        id: 1,
+        name: 'Calabresa Especial',
+        desc: 'Molho de tomate artesanal, mussarela, calabresa fatiada e cebola roxa.',
+        price: 49.90,
+        emoji: '🍕',
+      },
+      {
+        id: 2,
+        name: 'Margherita Clássica',
+        desc: 'Mussarela fresca, tomate italiano, manjericão e fio de azeite.',
+        price: 46.90,
+        emoji: '🌿',
+      },
+      {
+        id: 3,
+        name: 'Quatro Queijos',
+        desc: 'Mussarela, provolone, parmesão e gorgonzola gratinados.',
+        price: 54.90,
+        emoji: '🧀',
+      },
+      {
+        id: 4,
+        name: 'Portuguesa da Casa',
+        desc: 'Presunto, ovos, cebola, ervilha, azeitonas e mussarela.',
+        price: 52.90,
+        emoji: '🫒',
+      },
+      {
+        id: 5,
+        name: 'Frango com Catupiry',
+        desc: 'Frango desfiado temperado coberto com autêntico catupiry.',
+        price: 53.90,
+        emoji: '🍗',
+      },
+    ];
+
+    // Estado da aplicação
+    let cart = {};
+    let alertTimerInterval = null;
+    let alertSeconds = 0;
+    let micStream = null;
+    let lastCoords = { lat: -19.8658, lng: -43.9647, simulated: true }; // Fallback Pampulha/BH
+    let micStatus = 'Simulado';
+
+    const STORAGE_KEY = 'pizza_na_hora_config_v1';
+
+    // Util: formatar moeda
+    const formatBRL = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    // Toast customizado (sem usar alert())
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Troca de telas
+    function switchView(view) {
+      ['home', 'settings', 'alert'].forEach((id) => {
+        document.getElementById(`view-${id}`).classList.add('hidden');
+      });
+      const target = document.getElementById(`view-${view}`);
+      target.classList.remove('hidden');
+      target.classList.remove('fade-in');
+      void target.offsetWidth;
+      target.classList.add('fade-in');
+
+      if (view === 'settings') {
+        loadSettingsIntoForm();
+      }
+    }
+
+    // Renderizar cardápio
+    function renderPizzas() {
+      const list = document.getElementById('pizza-list');
+      list.innerHTML = PIZZAS.map((pizza) => `
+        <div class="bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center gap-3">
+          <div class="w-16 h-16 rounded-2xl bg-tomato-50 flex items-center justify-center text-3xl shrink-0">
+            ${pizza.emoji}
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-sm font-bold text-gray-900 truncate">${pizza.name}</h4>
+            <p class="text-[11px] text-gray-500 line-clamp-2 mt-0.5">${pizza.desc}</p>
+            <div class="flex items-center justify-between mt-2">
+              <span class="text-sm font-extrabold text-tomato-600">${formatBRL(pizza.price)}</span>
+              <button
+                onclick="addToCart(${pizza.id})"
+                class="px-3 py-1.5 rounded-xl bg-tomato-600 hover:bg-tomato-700 text-white text-xs font-semibold transition active:scale-95"
+              >
+                + Adicionar
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Carrinho
+    function addToCart(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      updateCartBar();
+      const p = PIZZAS.find((item) => item.id === id);
+      showToast(`${p.name} adicionada`);
+    }
+
+    function changeQty(id, delta) {
+      cart[id] = (cart[id] || 0) + delta;
+      if (cart[id] <= 0) delete cart[id];
+      updateCartBar();
+      renderCartModal();
+    }
+
+    function updateCartBar() {
+      const count = Object.values(cart).reduce((a, b) => a + b, 0);
+      const total = Object.entries(cart).reduce((sum, [id, qty]) => {
+        const p = PIZZAS.find((item) => item.id === Number(id));
+        return sum + p.price * qty;
+      }, 0);
+
+      const bar = document.getElementById('cart-bar');
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('cart-count').textContent = count;
+        document.getElementById('cart-total').textContent = formatBRL(total);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      document.getElementById('cart-modal').classList.remove('hidden');
+    }
+
+    function closeCartModal() {
+      document.getElementById('cart-modal').classList.add('hidden');
+    }
+
+    function renderCartModal() {
+      const list = document.getElementById('cart-items-list');
+      const entries = Object.entries(cart);
+      if (entries.length === 0) {
+        list.innerHTML = '<p class="text-xs text-gray-500 text-center py-4">Seu carrinho está vazio.</p>';
+        document.getElementById('modal-cart-total').textContent = formatBRL(0);
+        return;
+      }
+
+      let total = 0;
+      list.innerHTML = entries.map(([id, qty]) => {
+        const p = PIZZAS.find((item) => item.id === Number(id));
+        const sub = p.price * qty;
+        total += sub;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 rounded-xl p-2.5">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-gray-900 truncate">${p.name}</p>
+              <p class="text-[11px] text-gray-500">${formatBRL(sub)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-200 font-bold text-xs">-</button>
+              <span class="text-xs font-bold w-4 text-center">${qty}</span>
+              <button onclick="changeQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-tomato-600 text-white font-bold text-xs">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('modal-cart-total').textContent = formatBRL(total);
+    }
+
+    function finishOrder() {
+      if (Object.keys(cart).length === 0) return;
+      cart = {};
+      updateCartBar();
+      closeCartModal();
+      showToast('Pedido enviado para a cozinha! (Simulação)');
+    }
+
+    // =========================================================
+    // CONFIGURAÇÕES SECRETAS (LOCALSTORAGE & PERMISSÕES)
+    // =========================================================
+    function getSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { name: '', phone: '', pin: '1234' };
+      } catch (e) {
+        return { name: '', phone: '', pin: '1234' };
+      }
+    }
+
+    function loadSettingsIntoForm() {
+      const cfg = getSavedConfig();
+      document.getElementById('contact-name').value = cfg.name || '';
+      document.getElementById('contact-phone').value = cfg.phone || '';
+      document.getElementById('security-pin').value = cfg.pin || '1234';
+    }
+
+    function saveSettings() {
+      const name = document.getElementById('contact-name').value.trim();
+      const phone = document.getElementById('contact-phone').value.trim();
+      const pin = document.getElementById('security-pin').value.trim() || '1234';
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, phone, pin }));
+        showToast('Configurações salvas!');
+      } catch (e) {
+        showToast('Não foi possível salvar no navegador.');
+      }
+    }
+
+    function requestLocationPermission() {
+      const badge = document.getElementById('gps-badge');
+      const info = document.getElementById('gps-info');
+
+      if (!navigator.geolocation) {
+        applySimulatedLocation(badge, info);
+        return;
+      }
+
+      badge.textContent = 'Solicitando...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          lastCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            simulated: false,
+          };
+          badge.textContent = 'Autorizado';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700';
+          renderLocationBox(info, lastCoords);
+          showToast('Localização real capturada!');
+        },
+        () => {
+          applySimulatedLocation(badge, info);
+          showToast('GPS bloqueado — usando local simulado.');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    function applySimulatedLocation(badge, info) {
+      lastCoords = { lat: -19.8658, lng: -43.9647, simulated: true };
+      badge.textContent = 'Simulado';
+      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800';
+      renderLocationBox(info, lastCoords);
+    }
+
+    function renderLocationBox(el, coords) {
+      const mapsUrl = `https://www.google.com/maps?q=${coords.lat},${coords.lng}`;
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <div><strong>Lat:</strong> ${coords.lat.toFixed(6)} | <strong>Lng:</strong> ${coords.lng.toFixed(6)}</div>
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="text-tomato-600 underline font-medium">
+          Abrir no Google Maps ${coords.simulated ? '(simulado)' : ''}
+        </a>
+      `;
+    }
+
+    async function requestMicPermission() {
+      const badge = document.getElementById('mic-badge');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        micStatus = 'Simulado';
+        badge.textContent = 'Simulado';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800';
+        showToast('Microfone não disponível — modo simulado.');
+        return;
+      }
+
+      try {
+        badge.textContent = 'Solicitando...';
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStream = stream;
+        micStatus = 'Autorizado';
+        badge.textContent = 'Autorizado';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700';
+        showToast('Microfone autorizado!');
+      } catch (err) {
+        micStatus = 'Simulado';
+        badge.textContent = 'Simulado';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800';
+        showToast('Permissão negada — modo simulado.');
+      }
+    }
+
+    // =========================================================
+    // GATILHOS DISCRETOS DE EMERGÊNCIA
+    // =========================================================
+    function setupSecretTriggers() {
+      // 1) Segurar logo por 2 segundos
+      const logoBtn = document.getElementById('brand-logo-btn');
+      const progressBar = document.getElementById('hold-progress-bar');
+      let holdTimer = null;
+
+      const startHold = () => {
+        progressBar.classList.add('hold-ring');
+        progressBar.style.width = '100%';
+        holdTimer = setTimeout(() => {
+          progressBar.classList.remove('hold-ring');
+          progressBar.style.width = '0';
+          triggerEmergency('logo pressionada por 2s');
+        }, 2000);
+      };
+
+      const cancelHold = () => {
+        clearTimeout(holdTimer);
+        progressBar.classList.remove('hold-ring');
+        progressBar.style.width = '0';
+      };
+
+      logoBtn.addEventListener('pointerdown', startHold);
+      logoBtn.addEventListener('pointerup', cancelHold);
+      logoBtn.addEventListener('pointerleave', cancelHold);
+      logoBtn.addEventListener('pointercancel', cancelHold);
+
+      // 2) Clicar 3 vezes seguidas no endereço
+      const addressBtn = document.getElementById('address-trigger-btn');
+      let tapCount = 0;
+      let tapResetTimer = null;
+
+      addressBtn.addEventListener('click', () => {
+        tapCount += 1;
+        clearTimeout(tapResetTimer);
+        if (tapCount >= 3) {
+          tapCount = 0;
+          triggerEmergency('3 toques no endereço');
+          return;
+        }
+        tapResetTimer = setTimeout(() => { tapCount = 0; }, 1200);
+      });
+    }
+
+    // =========================================================
+    // TELA DE ALERTA ATIVO (CAMUFLADA)
+    // =========================================================
+    function triggerEmergency(reason) {
+      const cfg = getSavedConfig();
+      const contactDisplay = cfg.name || cfg.phone
+        ? `${cfg.name || 'Contato'} — ${cfg.phone || 'sem número'}`
+        : 'Contato de Demonstração — (31) 99999-0000';
+
+      document.getElementById('alert-contact-display').textContent = `Linha aberta / Alerta enviado para ${contactDisplay}`;
+      document.getElementById('alert-mic-status').textContent = micStatus;
+
+      const coordsEl = document.getElementById('alert-coords');
+      const linkEl = document.getElementById('alert-map-link');
+      coordsEl.textContent = `Lat: ${lastCoords.lat.toFixed(6)} | Lng: ${lastCoords.lng.toFixed(6)} ${lastCoords.simulated ? '(Simulado)' : '(GPS Real)'}`;
+      linkEl.href = `https://www.google.com/maps?q=${lastCoords.lat},${lastCoords.lng}`;
+
+      // Iniciar cronômetro
+      clearInterval(alertTimerInterval);
+      alertSeconds = 0;
+      document.getElementById('alert-timer').textContent = '00:00';
+      alertTimerInterval = setInterval(() => {
+        alertSeconds += 1;
+        const mm = String(Math.floor(alertSeconds / 60)).padStart(2, '0');
+        const ss = String(alertSeconds % 60).padStart(2, '0');
+        document.getElementById('alert-timer').textContent = `${mm}:${ss}`;
+      }, 1000);
+
+      switchView('alert');
+      showToast(`Alerta ativado (${reason})`);
+    }
+
+    // Modal de PIN para encerrar alerta
+    function openPinModal() {
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+      document.getElementById('pin-input').focus();
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function confirmCancelAlert() {
+      const entered = document.getElementById('pin-input').value.trim();
+      const savedPin = getSavedConfig().pin || '1234';
+
+      if (entered !== savedPin) {
+        document.getElementById('pin-error').classList.remove('hidden');
+        return;
+      }
+
+      clearInterval(alertTimerInterval);
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      closePinModal();
+      switchView('home');
+      showToast('Alerta encerrado com segurança.');
+    }
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPizzas();
+      setupSecretTriggers();
+    });
+  </script>
+</body>
+</html>
